@@ -1,0 +1,8 @@
+{
+  "name": "SmartPantry AI",
+  "description": "Snap photos of your groceries to build a digital pantry, and let AI suggest delicious dinner recipes based on what you have in stock.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
