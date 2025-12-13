@@ -163,18 +163,18 @@ const ChatView: React.FC<ChatViewProps> = ({ inventory }) => {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-140px)]"> 
+    <div className="flex flex-col h-screen max-h-screen"> 
       {/* Header Area */}
-      <div className="bg-white p-4 shadow-sm border-b border-slate-100 mb-2 rounded-t-2xl flex justify-between items-center">
-        <div>
-            <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <span className="text-2xl">👨‍🍳</span> Chef Chat
+      <div className="bg-gray-800 p-2 sm:p-3 shadow-sm border-b border-gray-700 flex justify-between items-center flex-shrink-0">
+        <div className="min-w-0 flex-1">
+            <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-1 sm:gap-2 truncate">
+            <span className="text-lg sm:text-xl flex-shrink-0">👨‍🍳</span> <span className="truncate">Chef Chat</span>
             </h2>
-            <p className="text-xs text-slate-500">Ask for recipes, cooking tips, or meal ideas.</p>
+            <p className="text-xs text-gray-400 hidden sm:block">Ask for recipes, cooking tips, or meal ideas.</p>
         </div>
         <button 
             onClick={handleClearChat}
-            className="p-2 text-slate-400 hover:text-red-500 hover:bg-slate-50 rounded-lg transition-colors"
+            className="p-1.5 sm:p-2 text-gray-400 hover:text-red-400 hover:bg-gray-700 rounded-lg transition-colors flex-shrink-0"
             title="Clear Chat History"
         >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -184,17 +184,17 @@ const ChatView: React.FC<ChatViewProps> = ({ inventory }) => {
       </div>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
+      <div className="flex-1 min-h-0 overflow-hidden sm:overflow-y-auto no-scrollbar p-2 sm:p-3 space-y-2 sm:space-y-3">
         {messages.map((msg) => (
           <div
             key={msg.id}
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
-              className={`max-w-[85%] p-3 rounded-2xl text-sm leading-relaxed shadow-sm
+              className={`max-w-[90%] sm:max-w-[85%] p-2 sm:p-3 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-sm break-words
                 ${msg.role === 'user' 
                   ? 'bg-emerald-600 text-white rounded-br-none' 
-                  : 'bg-white text-slate-700 border border-slate-200 rounded-bl-none'
+                  : 'bg-gray-700 text-gray-100 border border-gray-600 rounded-bl-none'
                 }`}
             >
               {msg.text}
@@ -204,10 +204,10 @@ const ChatView: React.FC<ChatViewProps> = ({ inventory }) => {
         
         {isLoading && (
           <div className="flex justify-start">
-            <div className="bg-white border border-slate-200 p-3 rounded-2xl rounded-bl-none shadow-sm flex items-center gap-1">
-              <span className="w-2 h-2 bg-slate-400 rounded-full animate-bounce"></span>
-              <span className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></span>
-              <span className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></span>
+            <div className="bg-gray-700 border border-gray-600 p-2 rounded-2xl rounded-bl-none shadow-sm flex items-center gap-1">
+              <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"></span>
+              <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></span>
+              <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></span>
             </div>
           </div>
         )}
@@ -215,14 +215,14 @@ const ChatView: React.FC<ChatViewProps> = ({ inventory }) => {
       </div>
 
       {/* Input Area */}
-      <div className="p-4 bg-white border-t border-slate-200">
+      <div className="p-2 sm:p-3 bg-gray-900 border-t border-gray-600 flex-shrink-0 shadow-lg">
         <form onSubmit={handleSend} className="flex gap-2">
           <input
             type="text"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="What should I eat today?"
-            className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-shadow"
+            className="flex-1 px-4 py-3 bg-white text-gray-900 placeholder-gray-600 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all text-base font-medium shadow-inner"
             disabled={isLoading}
           />
           
@@ -233,7 +233,7 @@ const ChatView: React.FC<ChatViewProps> = ({ inventory }) => {
             className={`p-3 rounded-xl transition-all shadow-sm flex-shrink-0
               ${isListening 
                 ? 'bg-red-500 text-white animate-pulse' 
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                : 'bg-gray-600 text-gray-200 hover:bg-gray-500'}`}
              aria-label={isListening ? "Stop recording" : "Start recording"}
           >
             {isListening ? (
@@ -253,7 +253,7 @@ const ChatView: React.FC<ChatViewProps> = ({ inventory }) => {
             disabled={!inputText.trim() || isLoading}
             className="bg-emerald-600 text-white p-3 rounded-xl hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
             </svg>
           </button>
