@@ -46,53 +46,61 @@ function App() {
     }
   }, []);
 
-  // Load inventory from Supabase or local storage on mount
+  // Load inventory from Supabase or local storage when auth is ready
   useEffect(() => {
     const loadInventory = async () => {
+      if (authState.loading) return; // Wait for auth to be ready
+      
       setIsLoading(true);
-
-      // Try Supabase first
-      if (supabase) {
-        const userId = await getUserId();
-        const { data, error } = await supabase
-          .from('inventory')
-          .select('*')
-          .eq('user_id', userId)
-          .order('added_at', { ascending: false });
-
-        if (!error && data) {
-          // Map DB snake_case columns if necessary, but we'll assume consistent naming or simple mapping
-          // Assuming DB columns: id, name, added_at, user_id
-          const items: InventoryItem[] = data.map(d => ({
-            id: d.id,
-            name: d.name,
-            addedAt: Number(d.added_at) // Ensure number type
-          }));
-          setInventory(items);
-          setIsLoading(false);
-          return;
-        }
-      }
-
-      // Fallback to LocalStorage
-      const saved = localStorage.getItem('smart_pantry_inventory');
-      if (saved) {
+      const userId = await getUserId();
+      
+      let loadedItems: InventoryItem[] = [];
+      
+      // Try Supabase first (if authenticated)
+      if (supabase && authState.user) {
         try {
-          setInventory(JSON.parse(saved));
-        } catch (e) {
-          console.error("Failed to parse inventory", e);
+          const { data, error } = await supabase
+            .from('inventory')
+            .select('*')
+            .eq('user_id', userId)
+            .order('added_at', { ascending: false });
+
+          if (!error && data) {
+            loadedItems = data.map(d => ({
+              id: d.id,
+              name: d.name,
+              addedAt: new Date(d.added_at).getTime()
+            }));
+            
+            // Save to local storage as backup
+            localStorage.setItem(`smart_pantry_inventory_${userId}`, JSON.stringify(loadedItems));
+          } else {
+            console.error("Failed to load from Supabase:", error);
+          }
+        } catch (err) {
+          console.error("Error loading from Supabase:", err);
         }
       }
+      
+      // Fallback to local storage if Supabase failed or no authenticated user
+      if (loadedItems.length === 0) {
+        const localData = localStorage.getItem(`smart_pantry_inventory_${userId}`);
+        if (localData) {
+          try {
+            loadedItems = JSON.parse(localData);
+          } catch (err) {
+            console.error("Error parsing local storage data:", err);
+            loadedItems = [];
+          }
+        }
+      }
+      
+      setInventory(loadedItems);
       setIsLoading(false);
     };
 
     loadInventory();
-  }, []);
-
-  // Sync to LocalStorage as backup
-  useEffect(() => {
-    localStorage.setItem('smart_pantry_inventory', JSON.stringify(inventory));
-  }, [inventory]);
+  }, [authState.user, authState.loading]); // Re-run when auth state changes
 
   const addItems = async (names: string[]) => {
     const timestamp = Date.now();
@@ -106,13 +114,18 @@ function App() {
     }));
 
     // Optimistic UI update
-    setInventory(prev => [...newItems, ...prev]);
+    setInventory(prev => {
+      const updatedInventory = [...newItems, ...prev];
+      // Save to local storage as backup
+      localStorage.setItem(`smart_pantry_inventory_${userId}`, JSON.stringify(updatedInventory));
+      return updatedInventory;
+    });
 
-    if (supabase) {
+    if (supabase && authState.user) {
       // Prepare payload for Supabase
       const dbRows = newItems.map(item => ({
         name: item.name,
-        added_at: item.addedAt,
+        added_at: new Date(item.addedAt).toISOString(),
         user_id: userId
       }));
 
@@ -123,38 +136,47 @@ function App() {
 
       if (error) {
         console.error("Error adding to Supabase:", error);
-        // We could revert state here if strict consistency is needed
+        // Keep local storage backup
       } else if (data) {
-        // Update state with actual IDs from DB (optional, but good for consistency)
-        // For simplicity in this demo, we keep the optimistic state or could refetch
+        // Update state with actual IDs from DB (optional)
+        // For now, keep optimistic state
       }
     }
   };
 
   const removeItems = async (id: string) => {
+    const userId = await getUserId();
+    
     // Optimistic UI Update
-    setInventory(prev => prev.filter(item => item.id !== id));
+    setInventory(prev => {
+      const updatedInventory = prev.filter(item => item.id !== id);
+      // Save to local storage as backup
+      localStorage.setItem(`smart_pantry_inventory_${userId}`, JSON.stringify(updatedInventory));
+      return updatedInventory;
+    });
 
-    if (supabase) {
-      // We accept that the ID might be a temporary one from local generation if Supabase failed previously,
-      // but in a normal flow, it matches the UUID or string ID.
-      // If we used a temp ID, this delete might fail on DB, which is acceptable for this level of complexity.
+    if (supabase && authState.user) {
       const { error } = await supabase
         .from('inventory')
         .delete()
         .eq('id', id);
         
-      if (error) console.error("Error deleting from Supabase:", error);
+      if (error) {
+        console.error("Error deleting from Supabase:", error);
+      }
     }
   };
 
   const clearInventory = async () => {
     if(window.confirm("Are you sure you want to clear your pantry?")) {
+      const userId = await getUserId();
+      
       // Optimistic UI Update
       setInventory([]);
+      // Clear local storage
+      localStorage.setItem(`smart_pantry_inventory_${userId}`, JSON.stringify([]));
 
-      if (supabase) {
-        const userId = await getUserId();
+      if (supabase && authState.user) {
         const { error } = await supabase
           .from('inventory')
           .delete()
