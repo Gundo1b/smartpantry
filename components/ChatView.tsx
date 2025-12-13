@@ -31,10 +31,6 @@ const ChatView: React.FC<ChatViewProps> = ({ inventory }) => {
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   
-  // Voice to Text State
-  const [isListening, setIsListening] = useState(false);
-  const recognitionRef = useRef<any>(null);
-  
   // Use a ref to keep the chat session instance alive across renders
   const chatSessionRef = useRef<Chat | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -50,54 +46,14 @@ const ChatView: React.FC<ChatViewProps> = ({ inventory }) => {
     localStorage.setItem('smart_pantry_chat_history', JSON.stringify(messages));
   }, [messages]);
 
-  // Initialize Speech Recognition
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      
-      if (SpeechRecognition) {
-        const recognition = new SpeechRecognition();
-        recognition.continuous = false;
-        recognition.interimResults = false;
-        recognition.lang = 'en-US';
 
-        recognition.onstart = () => setIsListening(true);
-        recognition.onend = () => setIsListening(false);
-        recognition.onresult = (event: any) => {
-          const transcript = event.results[0][0].transcript;
-          setInputText(prev => {
-            const trimmed = prev.trim();
-            // Append to existing text or set as new
-            return trimmed ? `${trimmed} ${transcript}` : transcript;
-          });
-        };
-        recognition.onerror = (event: any) => {
-          console.error("Speech recognition error", event.error);
-          setIsListening(false);
-        };
-
-        recognitionRef.current = recognition;
-      }
-    }
-  }, []);
 
   // Auto-scroll to bottom
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isLoading]);
 
-  const toggleListening = () => {
-    if (!recognitionRef.current) {
-      alert("Voice input is not supported in this browser.");
-      return;
-    }
 
-    if (isListening) {
-      recognitionRef.current.stop();
-    } else {
-      recognitionRef.current.start();
-    }
-  };
 
   const handleClearChat = () => {
     if (window.confirm("Clear chat history?")) {
@@ -119,10 +75,7 @@ const ChatView: React.FC<ChatViewProps> = ({ inventory }) => {
     e?.preventDefault();
     if (!inputText.trim() || !chatSessionRef.current) return;
 
-    // Stop listening if user sends message while recording
-    if (isListening && recognitionRef.current) {
-      recognitionRef.current.stop();
-    }
+
 
     const userMsg: ChatMessage = {
       id: Date.now().toString(),
@@ -216,42 +169,23 @@ const ChatView: React.FC<ChatViewProps> = ({ inventory }) => {
 
       {/* Input Area */}
       <div className="p-2 sm:p-3 bg-gray-900 border-t border-gray-600 flex-shrink-0 shadow-lg">
-        <form onSubmit={handleSend} className="flex gap-2">
+        <form onSubmit={handleSend} className="flex gap-1 sm:gap-2">
           <input
             type="text"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="What should I eat today?"
-            className="flex-1 px-4 py-3 bg-white text-gray-900 placeholder-gray-600 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all text-base font-medium shadow-inner"
+            className="flex-1 px-3 sm:px-4 py-2 sm:py-3 bg-white text-gray-900 placeholder-gray-600 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all text-sm sm:text-base font-medium shadow-inner"
             disabled={isLoading}
           />
-          
-          {/* Microphone Button */}
-          <button
-            type="button"
-            onClick={toggleListening}
-            className={`p-3 rounded-xl transition-all shadow-sm flex-shrink-0
-              ${isListening 
-                ? 'bg-red-500 text-white animate-pulse' 
-                : 'bg-gray-600 text-gray-200 hover:bg-gray-500'}`}
-             aria-label={isListening ? "Stop recording" : "Start recording"}
-          >
-            {isListening ? (
-               <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
-                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 002 0V8a1 1 0 00-1-1zm4 0a1 1 0 00-1 1v4a1 1 0 002 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-               </svg>
-            ) : (
-               <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
-                 <path fillRule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clipRule="evenodd" />
-               </svg>
-            )}
-          </button>
+
+
 
           {/* Send Button */}
           <button
             type="submit"
             disabled={!inputText.trim() || isLoading}
-            className="bg-emerald-600 text-white p-3 rounded-xl hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+            className="bg-emerald-600 text-white p-2 sm:p-3 rounded-xl hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm flex-shrink-0"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />

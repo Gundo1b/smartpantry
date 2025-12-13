@@ -25,6 +25,7 @@ export enum AppTab {
   INVENTORY = 'inventory',
   CHEF = 'chef',
   CHAT = 'chat',
+  SETTINGS = 'settings',
 }
 
 export interface User {
